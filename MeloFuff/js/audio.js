@@ -16,6 +16,7 @@ class MeloAudio {
     this.sfxGain = null;
     this.graphReady = false;
     this.graphFailed = false;
+    this.musicRouted = false;
 
     this.muted = false;
     this.paused = false;
@@ -23,6 +24,7 @@ class MeloAudio {
     this.fallbackStart = 0;
     this.started = false;
     this.loadFailed = false;
+    this.playBlocked = false;
     this._noise = null;
 
     try {
@@ -54,30 +56,49 @@ class MeloAudio {
     if (!AC) { this.graphFailed = true; return; }
     try {
       this.ctx = new AC();
-      this.source = this.ctx.createMediaElementSource(this.el);
-      this.filter = this.ctx.createBiquadFilter();
-      this.filter.type = 'lowpass';
-      this.filter.frequency.value = 16000;
-      this.filter.Q.value = 0.35;
-
-      this.musicGain = this.ctx.createGain();
-      this.musicGain.gain.value = this.muted ? 0 : 0.72;
 
       this.sfxGain = this.ctx.createGain();
       this.sfxGain.gain.value = this.muted ? 0 : 0.9;
-
-      this.analyser = this.ctx.createAnalyser();
-      this.analyser.fftSize = 256;
-      this.analyser.smoothingTimeConstant = 0.82;
-
-      this.source.connect(this.filter);
-      this.filter.connect(this.musicGain);
-      this.musicGain.connect(this.analyser);
-      this.analyser.connect(this.ctx.destination);
       this.sfxGain.connect(this.ctx.destination);
 
       this.noiseBuffer();
       this.graphReady = true;
+      // iOS keeps a freshly created context suspended until it is resumed
+      // inside a gesture; ensureGraph is only ever called from one.
+      if (this.ctx.state === 'suspended') {
+        try { this.ctx.resume(); } catch (e) { /* ignore */ }
+      }
+
+      // Routing the <audio> element through Web Audio is what gives the
+      // low-pass "mood" effects — but on file:// pages Chrome treats the
+      // media as cross-origin and the source outputs pure silence, so
+      // there we play the element directly instead.
+      if (location.protocol === 'file:') {
+        this.musicRouted = false;
+        return;
+      }
+      try {
+        this.source = this.ctx.createMediaElementSource(this.el);
+        this.filter = this.ctx.createBiquadFilter();
+        this.filter.type = 'lowpass';
+        this.filter.frequency.value = 16000;
+        this.filter.Q.value = 0.35;
+
+        this.musicGain = this.ctx.createGain();
+        this.musicGain.gain.value = this.muted ? 0 : 0.72;
+
+        this.analyser = this.ctx.createAnalyser();
+        this.analyser.fftSize = 256;
+        this.analyser.smoothingTimeConstant = 0.82;
+
+        this.source.connect(this.filter);
+        this.filter.connect(this.musicGain);
+        this.musicGain.connect(this.analyser);
+        this.analyser.connect(this.ctx.destination);
+        this.musicRouted = true;
+      } catch (e) {
+        this.musicRouted = false;
+      }
     } catch (e) {
       this.graphFailed = true;
     }
@@ -98,26 +119,58 @@ class MeloAudio {
     return buf;
   }
 
-  async startAt(seconds) {
+  startAt(seconds) {
     this.ensureGraph();
-    if (this.ctx && this.ctx.state === 'suspended') {
-      try { await this.ctx.resume(); } catch (e) { /* ignore */ }
-    }
     this.offset = seconds;
     this.started = true;
     this.paused = false;
-    this.setMood('play', 0.05);
+    this.playBlocked = false;
+
     const seek = () => {
       try { this.el.currentTime = seconds; } catch (e) { /* ignore */ }
     };
     if (this.el.readyState >= 1) seek();
     else this.el.addEventListener('loadedmetadata', seek, { once: true });
-    this.fallbackStart = performance.now();
-    try {
-      await this.el.play();
-    } catch (e) {
-      // Autoplay can still fail on unusual embeds; game clock will carry on.
+
+    // iOS Safari only allows playback started synchronously inside the tap
+    // handler — awaiting anything (e.g. ctx.resume()) before play() loses
+    // the gesture and the music silently never starts.
+    if (this.ctx && this.ctx.state !== 'running') {
+      try { this.ctx.resume(); } catch (e) { /* ignore */ }
     }
+    this.setMood('play', 0.05);
+    this.fallbackStart = performance.now();
+    this.tryPlay();
+  }
+
+  tryPlay() {
+    let p;
+    try {
+      p = this.el.play();
+    } catch (e) {
+      this.playBlocked = true;
+      return;
+    }
+    if (p && p.then) {
+      p.then(() => {
+        this.playBlocked = false;
+        if (this.ctx && this.ctx.state === 'suspended') {
+          try { this.ctx.resume(); } catch (e) { /* ignore */ }
+        }
+      }).catch(() => { this.playBlocked = true; });
+    }
+  }
+
+  /* Retry after a blocked start (autoplay policy / interrupted context). */
+  retryPlay(force) {
+    if (!this.started || this.paused || !this.el.paused) return;
+    const now = performance.now();
+    if (!force && now - (this._lastRetry || 0) < 1200) return;
+    this._lastRetry = now;
+    if (this.ctx && this.ctx.state !== 'running') {
+      try { this.ctx.resume(); } catch (e) { /* ignore */ }
+    }
+    this.tryPlay();
   }
 
   /* Gameplay clock, in seconds since the level's musical start. */
@@ -143,8 +196,10 @@ class MeloAudio {
 
   resume() {
     this.paused = false;
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
-    this.el.play().catch(() => {});
+    if (this.ctx && this.ctx.state === 'suspended') {
+      try { this.ctx.resume(); } catch (e) { /* ignore */ }
+    }
+    this.tryPlay();
   }
 
   stop() {
@@ -153,15 +208,24 @@ class MeloAudio {
     try { this.el.currentTime = 0; } catch (e) { /* ignore */ }
   }
 
+  setElementVolume(vol) {
+    try {
+      this.el.volume = this.muted ? 0 : U.clamp(vol / 0.72, 0, 1);
+    } catch (e) { /* ignore */ }
+  }
+
   setMood(mood, ramp = 0.8) {
-    if (!this.graphReady) return;
-    const now = this.ctx.currentTime;
     let freq = 16000, vol = 0.72;
     if (mood === 'ending') { freq = 1050; vol = 0.5; }
     else if (mood === 'curious') { freq = 1800; vol = 0.46; }
     else if (mood === 'swell') { freq = 7200; vol = 0.78; }
     else if (mood === 'final') { freq = 2600; vol = 0.34; }
     else if (mood === 'quiet') { freq = 900; vol = 0.2; }
+    if (!this.musicRouted) {
+      this.setElementVolume(vol);
+      return;
+    }
+    const now = this.ctx.currentTime;
     this.filter.frequency.cancelScheduledValues(now);
     this.musicGain.gain.cancelScheduledValues(now);
     this.filter.frequency.setTargetAtTime(freq, now, Math.max(0.03, ramp / 3));
@@ -169,10 +233,8 @@ class MeloAudio {
   }
 
   fadeMusic(to, seconds) {
-    if (!this.graphReady) {
-      try {
-        this.el.volume = U.clamp(to / 0.72, 0, 1);
-      } catch (e) { /* ignore */ }
+    if (!this.musicRouted) {
+      this.setElementVolume(to);
       return;
     }
     const now = this.ctx.currentTime;
@@ -184,10 +246,10 @@ class MeloAudio {
   setMuted(m) {
     this.muted = m;
     try { localStorage.setItem('melofuff-muted', m ? '1' : '0'); } catch (e) { /* ignore */ }
-    if (this.graphReady) {
+    if (this.musicRouted) {
       const now = this.ctx.currentTime;
       this.musicGain.gain.setTargetAtTime(m ? 0 : 0.7, now, 0.05);
-      this.sfxGain.gain.setTargetAtTime(m ? 0 : 0.9, now, 0.05);
+      if (this.sfxGain) this.sfxGain.gain.setTargetAtTime(m ? 0 : 0.9, now, 0.05);
     } else {
       this.el.volume = m ? 0 : 1;
     }

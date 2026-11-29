@@ -88,7 +88,12 @@ class MeloGame {
     this.bindEvents();
     this.resize();
     window.addEventListener('resize', () => this.resize());
-    window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 180));
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => this.resize(), 180);
+      // ask for fullscreen right after rotating; browsers that allow it drop
+      // their toolbars, the rest just ignore the rejected request
+      setTimeout(() => this.tryFullscreenOnRotate(), 240);
+    });
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', () => this.resize());
       window.visualViewport.addEventListener('scroll', () => this.resize());
@@ -199,6 +204,7 @@ class MeloGame {
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.state === 'playing') this.togglePause(true);
+      if (!document.hidden) this.audio.retryPlay(true);
     });
     window.addEventListener('blur', () => {
       if (this.state === 'playing') this.togglePause(true);
@@ -248,6 +254,17 @@ class MeloGame {
   hitFullscreen(x, y) {
     const b = this.fullscreenButtonPos();
     return Math.hypot(x - b.x, y - b.y) < 32;
+  }
+
+  tryFullscreenOnRotate() {
+    if (this.isFullscreen() || this.isStandalone()) return;
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) return; // iPhone: the API does not exist outside video
+    try {
+      const r = req.call(el);
+      if (r && r.catch) r.catch(() => {});
+    } catch (e) { /* ignore */ }
   }
 
   maybeAutoFullscreen() {
@@ -350,6 +367,7 @@ class MeloGame {
     if (!this.ready) return;
     e.preventDefault();
     this.audio.ensureGraph();
+    this.audio.retryPlay(true);
     const raw = this.logicalFromEvent(e);
     const p = { x: raw.x - this.frameX, y: raw.y };
     this.pointerRaw = raw;
@@ -620,6 +638,13 @@ class MeloGame {
     this.startBanner = 2.8;
     this.audio.setMood('play', 0.8);
     if (this.pointer.inside) this.updateCursor();
+    // if the browser swallowed the first play(), tell the player how to unlock it
+    clearTimeout(this.musicHintTimer);
+    this.musicHintTimer = setTimeout(() => {
+      if (this.state === 'playing' && this.audio.playBlocked) {
+        this.addToast('点一下画面就能开启音乐 ♪', 'soft');
+      }
+    }, 1100);
   }
 
   resetRun() {
@@ -747,6 +772,11 @@ class MeloGame {
     }
     this.flash = Math.max(0, this.flash - dt * 1.7);
     this.shake = Math.max(0, this.shake - dt * 3.2);
+
+    // keep trying to (re)start the level music if the browser blocked it
+    if ((this.state === 'playing' || this.state === 'finishing') && this.audio.playBlocked) {
+      this.audio.retryPlay();
+    }
 
     if (this.state === 'title' && this.title) {
       this.character.update(dt);
