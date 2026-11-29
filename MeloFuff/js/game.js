@@ -60,6 +60,8 @@ class MeloGame {
     this.fpsSmooth = 60;
     this.endFade = false;
     this.pauseButtons = null;
+    this.fsAutoTried = false;
+    this.fsTipTimer = 0;
 
     this.player = null;
     this.camera = { x: 0 };
@@ -201,6 +203,128 @@ class MeloGame {
     window.addEventListener('blur', () => {
       if (this.state === 'playing') this.togglePause(true);
     });
+    const onFsChange = () => setTimeout(() => this.resize(), 80);
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    const tip = document.getElementById('fs-tip');
+    if (tip) {
+      tip.addEventListener('click', (e) => {
+        if (e.target === tip) this.hideFullscreenTip();
+      });
+      const close = document.getElementById('fs-tip-close');
+      if (close) close.addEventListener('click', () => this.hideFullscreenTip());
+    }
+  }
+
+  /* =========================================================
+     fullscreen
+     ========================================================= */
+
+  isFullscreen() {
+    const d = document;
+    return !!(d.fullscreenElement || d.webkitFullscreenElement ||
+      d.mozFullScreenElement || d.msFullscreenElement);
+  }
+
+  isStandalone() {
+    if (window.navigator.standalone === true) return true;
+    if (this._standalone === undefined) {
+      try {
+        this._standalone = window.matchMedia('(display-mode: fullscreen)').matches ||
+          window.matchMedia('(display-mode: standalone)').matches;
+      } catch (e) {
+        this._standalone = false;
+      }
+    }
+    return this._standalone;
+  }
+
+  fullscreenButtonPos() {
+    // the quiz card fills the centre, so its button sits in the right-hand margin
+    if (this.state === 'quiz') return { x: 1218, y: 104 };
+    return { x: 1102, y: 44 };
+  }
+
+  hitFullscreen(x, y) {
+    const b = this.fullscreenButtonPos();
+    return Math.hypot(x - b.x, y - b.y) < 32;
+  }
+
+  maybeAutoFullscreen() {
+    if (this.fsAutoTried || !this.touch) return;
+    this.fsAutoTried = true;
+    if (this.isFullscreen() || this.isStandalone()) return;
+    const req = document.documentElement.requestFullscreen ||
+      document.documentElement.webkitRequestFullscreen;
+    if (!req) return; // iPhone 浏览器不支持，等玩家点全屏按钮时再给提示
+    try {
+      const r = req.call(document.documentElement);
+      if (r && r.catch) r.catch(() => {});
+    } catch (e) { /* ignore */ }
+  }
+
+  toggleFullscreen() {
+    this.fsAutoTried = true;
+    const d = document;
+    if (this.isFullscreen()) {
+      const exit = d.exitFullscreen || d.webkitExitFullscreen ||
+        d.mozCancelFullScreen || d.msExitFullscreen;
+      if (exit) {
+        try {
+          const r = exit.call(d);
+          if (r && r.catch) r.catch(() => {});
+        } catch (e) { /* ignore */ }
+      }
+      return;
+    }
+    const el = d.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen ||
+      el.mozRequestFullScreen || el.msRequestFullscreen;
+    if (!req) {
+      this.showFullscreenTip();
+      return;
+    }
+    let result;
+    try {
+      result = req.call(el, { navigationUI: 'hide' });
+    } catch (e) {
+      this.showFullscreenTip();
+      return;
+    }
+    if (result && result.catch) result.catch(() => this.showFullscreenTip());
+    // some iPhones resolve but stay windowed — double-check before claiming success
+    clearTimeout(this.fsCheckTimer);
+    this.fsCheckTimer = setTimeout(() => {
+      if (!this.isFullscreen()) this.showFullscreenTip();
+      else this.resize();
+    }, 450);
+  }
+
+  showFullscreenTip() {
+    const tip = document.getElementById('fs-tip');
+    if (!tip) return;
+    const body = document.getElementById('fs-tip-body');
+    if (body) {
+      const ua = navigator.userAgent || '';
+      const ios = /iPad|iPhone|iPod/.test(ua) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (ios) {
+        body.textContent = 'iPhone 上的浏览器会一直显示自己的工具栏，网页藏不掉。先用 Safari 打开本页（App 内可点「…」→「在浏览器中打开」），再点「分享」→「添加到主屏幕」；从桌面图标打开 MeloFuff 就是全屏、没有黑边。';
+      } else {
+        body.textContent = '这个浏览器不支持网页全屏。可以在浏览器菜单里选「添加到主屏幕」，从桌面图标打开就能全屏游玩。';
+      }
+    }
+    tip.classList.add('show');
+    tip.setAttribute('aria-hidden', 'false');
+    clearTimeout(this.fsTipTimer);
+    this.fsTipTimer = setTimeout(() => this.hideFullscreenTip(), 9000);
+  }
+
+  hideFullscreenTip() {
+    const tip = document.getElementById('fs-tip');
+    if (!tip) return;
+    tip.classList.remove('show');
+    tip.setAttribute('aria-hidden', 'true');
   }
 
   logicalFromEvent(e) {
@@ -236,11 +360,19 @@ class MeloGame {
     if (!this.pointer.inside) return;
     this.startPointerTime = performance.now();
 
+    // fullscreen toggle (hidden once the page already runs as a fullscreen app)
+    if (!this.isStandalone() && this.hitFullscreen(p.x, p.y)) {
+      this.toggleFullscreen();
+      return;
+    }
+
     // global mute (drawn inside the 1280 safe frame)
     if (Math.hypot(p.x - 1218, p.y - 44) < 34) {
       this.audio.toggleMute();
       return;
     }
+
+    this.maybeAutoFullscreen();
 
     if (this.state === 'quiz' && this.quiz) {
       this.quiz.onPointer(p.x, p.y);
@@ -352,6 +484,7 @@ class MeloGame {
     const raw = this.pointerRaw;
     let hand = false;
     if (Math.hypot(p.x - 1218, p.y - 44) < 34) hand = true;
+    if (!this.isStandalone() && this.hitFullscreen(p.x, p.y)) hand = true;
     if (this.state === 'quiz' && this.quiz) {
       if (this.quiz.isInteractive(p.x, p.y)) hand = true;
     } else if (this.state === 'title' && this.title) {
@@ -385,6 +518,7 @@ class MeloGame {
       return;
     }
     if (code === 'KeyM') { this.audio.toggleMute(); return; }
+    if (code === 'KeyF') { this.toggleFullscreen(); return; }
 
     if (this.state === 'quiz' && this.quiz) {
       this.quiz.onKey(code, e);
@@ -1328,15 +1462,18 @@ class MeloGame {
     if (this.state === 'quiz' && this.quiz) {
       this.quiz.draw(ctx, this.pointer);
       this.drawMute(ctx);
+      this.drawFullscreen(ctx);
     } else if (this.state === 'title' && this.title) {
       this.title.draw(ctx, this.pointer);
       this.drawMute(ctx);
+      this.drawFullscreen(ctx);
     } else if (this.state === 'playing' || this.state === 'paused' || this.state === 'finishing') {
       this.drawGameplay(ctx);
       if (this.state === 'paused') this.drawPause(ctx);
     } else if (this.state === 'ending' && this.ending) {
       this.ending.draw(ctx, this.pointer);
       this.drawMute(ctx);
+      this.drawFullscreen(ctx);
     } else {
       // boot fill (covered by the DOM loading screen)
       ctx.fillStyle = '#FFF3E9';
@@ -1462,6 +1599,7 @@ class MeloGame {
     }
     if (this.touch && this.state === 'playing') this.drawTouchControls(ctx);
     this.drawMute(ctx);
+    this.drawFullscreen(ctx);
   }
 
   computeLook() {
@@ -2026,6 +2164,33 @@ class MeloGame {
     const x = this.frameX + 1218;
     const hov = this.pointer.inside && Math.hypot(this.pointer.x - 1218, this.pointer.y - 44) < 32;
     this.drawCircleButton(ctx, x, 44, 22, hov, () => CandyUI.speaker(ctx, x, 44, 10.5, this.audio.muted, '#8F6373'));
+  }
+
+  drawFullscreen(ctx) {
+    if (this.isStandalone()) return;
+    const b = this.fullscreenButtonPos();
+    const x = this.frameX + b.x;
+    const hov = this.pointer.inside && Math.hypot(this.pointer.x - b.x, this.pointer.y - b.y) < 32;
+    const on = this.isFullscreen();
+    this.drawCircleButton(ctx, x, b.y, 22, hov, () => {
+      ctx.save();
+      ctx.strokeStyle = on ? '#F08CA9' : '#8F6373';
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      const s = on ? 4.6 : 7.6;
+      const l = 5.4;
+      for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const cx = x + dx * s;
+        const cy = b.y + dy * s;
+        ctx.beginPath();
+        ctx.moveTo(cx - dx * l, cy);
+        ctx.lineTo(cx, cy);
+        ctx.lineTo(cx, cy - dy * l);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
   }
 
   drawCircleButton(ctx, x, y, r, hover, iconFn) {

@@ -259,34 +259,56 @@ const CandyUI = {
     ctx.fill();
     // ears
     ctx.fillStyle = theme.body;
+    ctx.strokeStyle = U.rgba(theme.eye, 0.5);
+    ctx.lineWidth = Math.max(1, r * 0.06);
     ctx.beginPath();
     ctx.arc(-r * 0.55, -r * 0.72, r * 0.28, 0, U.TAU);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
     ctx.arc(r * 0.55, -r * 0.72, r * 0.28, 0, U.TAU);
     ctx.fill();
-    // eyes
+    ctx.stroke();
+    // big sticker eyes
     ctx.fillStyle = theme.eye;
     ctx.beginPath();
-    ctx.ellipse(-r * 0.3, -r * 0.02, r * 0.11, r * 0.14, 0, 0, U.TAU);
-    ctx.ellipse(r * 0.3, -r * 0.02, r * 0.11, r * 0.14, 0, 0, U.TAU);
+    ctx.ellipse(-r * 0.33, -r * 0.02, r * 0.13, r * 0.15, 0, 0, U.TAU);
+    ctx.ellipse(r * 0.33, -r * 0.02, r * 0.13, r * 0.15, 0, 0, U.TAU);
     ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.9)';
     ctx.beginPath();
-    ctx.arc(-r * 0.33, -r * 0.07, r * 0.035, 0, U.TAU);
-    ctx.arc(r * 0.27, -r * 0.07, r * 0.035, 0, U.TAU);
+    ctx.arc(-r * 0.36, -r * 0.07, r * 0.04, 0, U.TAU);
+    ctx.arc(r * 0.3, -r * 0.07, r * 0.04, 0, U.TAU);
     ctx.fill();
-    // blush & smile
-    ctx.fillStyle = U.rgba(theme.blush, 0.55);
-    ctx.beginPath();
-    ctx.ellipse(-r * 0.5, r * 0.22, r * 0.12, r * 0.07, 0, 0, U.TAU);
-    ctx.ellipse(r * 0.5, r * 0.22, r * 0.12, r * 0.07, 0, 0, U.TAU);
-    ctx.fill();
-    ctx.strokeStyle = theme.eye;
-    ctx.lineWidth = Math.max(1, r * 0.07);
+    // little eyebrows
+    ctx.strokeStyle = U.rgba(theme.eye, 0.9);
+    ctx.lineWidth = Math.max(1, r * 0.05);
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-r * 0.1, r * 0.2);
-    ctx.quadraticCurveTo(0, r * 0.28, r * 0.1, r * 0.2);
+    ctx.moveTo(-r * 0.4, -r * 0.3);
+    ctx.lineTo(-r * 0.26, -r * 0.27);
+    ctx.moveTo(r * 0.4, -r * 0.3);
+    ctx.lineTo(r * 0.26, -r * 0.27);
     ctx.stroke();
+    // blush
+    ctx.fillStyle = U.rgba(theme.blush, 0.55);
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.55, r * 0.22, r * 0.13, r * 0.07, 0, 0, U.TAU);
+    ctx.ellipse(r * 0.55, r * 0.22, r * 0.13, r * 0.07, 0, 0, U.TAU);
+    ctx.fill();
+    // open smile with a single cream teeth band
+    ctx.fillStyle = '#3A2530';
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.27, r * 0.2, r * 0.15, 0, 0, U.TAU);
+    ctx.fill();
+    ctx.fillStyle = theme.cream;
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.205, r * 0.16, r * 0.075, 0, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = U.rgba(theme.blush, 0.9);
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.335, r * 0.1, r * 0.045, 0, 0, U.TAU);
+    ctx.fill();
     // bow
     ctx.fillStyle = theme.bow;
     ctx.beginPath();
@@ -1348,7 +1370,7 @@ class EndingScene {
     // text whispers
     const msgA = U.smoothstep(1.5, 2.4, ct) * (1 - U.smoothstep(3.6, 4.3, ct));
     if (msgA > 0) {
-      U.text(ctx, '它好像看见了什么…', W / 2, 662, {
+      U.text(ctx, '它好像看见了什么…', W / 2, 698, {
         size: 16, family: U.FONT_DISPLAY, color: 'rgba(123,79,94,0.7)', align: 'center',
         alpha: msgA, letterSpacing: 3,
       });

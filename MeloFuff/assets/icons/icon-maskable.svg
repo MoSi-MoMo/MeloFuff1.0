@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#FFF9F1"/>
+      <stop offset="0.48" stop-color="#FFE9F0"/>
+      <stop offset="1" stop-color="#E7F4F1"/>
+    </linearGradient>
+    <radialGradient id="body" cx="0.36" cy="0.24" r="0.88">
+      <stop offset="0" stop-color="#FFF4F7"/>
+      <stop offset="0.52" stop-color="#FFD3E0"/>
+      <stop offset="1" stop-color="#F2A2BC"/>
+    </radialGradient>
+    <linearGradient id="bow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A9EDD6"/>
+      <stop offset="1" stop-color="#6CCDAE"/>
+    </linearGradient>
+    <radialGradient id="blush" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FF93AF" stop-opacity="0.62"/>
+      <stop offset="1" stop-color="#FF93AF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g transform="translate(256 256) scale(0.78) translate(-256 -256)">
+
+  <!-- ears -->
+  <g fill="#F6A8C0" stroke="#E88BA7" stroke-width="9">
+    <ellipse cx="152" cy="182" rx="58" ry="61"/>
+    <ellipse cx="360" cy="182" rx="58" ry="61"/>
+  </g>
+
+  <!-- music-note antenna -->
+  <g stroke="#E27C9D" stroke-width="8" stroke-linecap="round" fill="none">
+    <path d="M282 100 L282 48"/>
+    <path d="M282 48 C298 50 306 62 302 78"/>
+  </g>
+  <ellipse cx="264" cy="102" rx="19" ry="14" fill="#F08CA9" transform="rotate(-20 264 102)"/>
+
+  <!-- body -->
+  <circle cx="256" cy="302" r="150" fill="url(#body)"/>
+
+  <!-- blush -->
+  <ellipse cx="138" cy="342" rx="34" ry="22" fill="url(#blush)"/>
+  <ellipse cx="374" cy="342" rx="34" ry="22" fill="url(#blush)"/>
+
+  <!-- eyes -->
+  <g fill="#4A2C38">
+    <ellipse cx="204" cy="290" rx="25" ry="31"/>
+    <ellipse cx="308" cy="290" rx="25" ry="31"/>
+  </g>
+  <g fill="#FFF6E6">
+    <path d="M196 272 l4.2 9.6 9.8 4.2 -9.8 4.2 -4.2 9.6 -4.2 -9.6 -9.8 -4.2 9.8 -4.2 z"/>
+    <path d="M300 272 l4.2 9.6 9.8 4.2 -9.8 4.2 -4.2 9.6 -4.2 -9.6 -9.8 -4.2 9.8 -4.2 z"/>
+  </g>
+  <circle cx="214" cy="306" r="4.6" fill="#FFFFFF" opacity="0.9"/>
+  <circle cx="318" cy="306" r="4.6" fill="#FFFFFF" opacity="0.9"/>
+
+  <!-- mouth -->
+  <ellipse cx="256" cy="348" rx="17" ry="13" fill="#A94E68"/>
+  <ellipse cx="256" cy="355" rx="13" ry="7" fill="#F79FB4"/>
+
+  <!-- bow on right ear -->
+  <g transform="translate(386 138) rotate(-14)">
+    <ellipse cx="-26" cy="0" rx="28" ry="17" fill="url(#bow)" transform="rotate(-24)"/>
+    <ellipse cx="26" cy="0" rx="28" ry="17" fill="url(#bow)" transform="rotate(24)"/>
+    <circle cx="0" cy="0" r="12" fill="#8EDFC5"/>
+    <circle cx="-3.5" cy="-3.5" r="4" fill="#FFFFFF" opacity="0.85"/>
+  </g>
+  </g>
+</svg>

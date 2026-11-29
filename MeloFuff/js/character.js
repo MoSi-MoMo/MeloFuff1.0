@@ -134,8 +134,8 @@ class MeloFuff {
     this._arms(ctx, phase, grounded, vy, o.expression, time);
     // face
     this._face(ctx, time, expr, blink, look, o);
-    // tuft and bow
-    this._tuft(ctx, time);
+    // head ornaments: music-note antenna and bow
+    this._noteAntenna(ctx, time);
     this._bow(ctx);
     // sparkle dust in front
     if (o.sparkle) this._sparkleDust(ctx, time, o.speedTier || 0);
@@ -166,8 +166,8 @@ class MeloFuff {
     const flutter = Math.sin(time * 6 + phase) * (grounded ? 5 : 11);
     const swing = Math.sin(time * 4.2 + 1) * 3;
     ctx.save();
-    ctx.translate(34, -80);
-    ctx.rotate(-0.12);
+    ctx.translate(52, -91);
+    ctx.rotate(0.14);
     const tail = (bend, len, color, alpha) => {
       ctx.beginPath();
       ctx.moveTo(0, 2);
@@ -181,16 +181,16 @@ class MeloFuff {
       ctx.lineWidth = 1;
       ctx.stroke();
     };
-    tail(5, 42, T.bow, 1);
-    tail(11, 31, T.bowDeep, 0.92);
+    tail(4, 27, T.bow, 1);
+    tail(9, 20, T.bowDeep, 0.92);
     // bow-tail highlight
     ctx.globalAlpha = 0.35;
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(6, 12);
-    ctx.quadraticCurveTo(13, 22, 14, 28);
+    ctx.moveTo(5, 8);
+    ctx.quadraticCurveTo(10, 15, 11, 19);
     ctx.stroke();
     ctx.restore();
   }
@@ -224,8 +224,8 @@ class MeloFuff {
       ctx.beginPath();
       ctx.ellipse(0, 0, 22, 13.5, 0, 0, U.TAU);
       ctx.fill();
-      ctx.strokeStyle = U.rgba(T.eye, 0.16);
-      ctx.lineWidth = 1.3;
+      ctx.strokeStyle = U.rgba(T.eye, 0.38);
+      ctx.lineWidth = 2;
       ctx.stroke();
       ctx.fillStyle = U.rgba(T.cream, 0.35);
       ctx.beginPath();
@@ -247,39 +247,57 @@ class MeloFuff {
 
   _ears(ctx) {
     const T = this.theme;
+    const ink = U.rgba(T.eye, 0.8);
     const ear = (ex, ey, r, rot) => {
       ctx.save();
       ctx.translate(ex, ey);
       ctx.rotate(rot);
-      const g = ctx.createRadialGradient(-r * 0.3, -r * 0.4, 0, 0, 0, r * 1.2);
+      // plush outer shell
+      const g = ctx.createRadialGradient(-r * 0.35, -r * 0.45, 1, 0, 0, r * 1.2);
       g.addColorStop(0, T.light);
-      g.addColorStop(1, T.body);
+      g.addColorStop(0.55, T.body);
+      g.addColorStop(1, T.deep);
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.ellipse(0, 0, r, r * 1.05, 0, 0, U.TAU);
       ctx.fill();
-      ctx.strokeStyle = U.rgba(T.deep, 0.42);
-      ctx.lineWidth = 1.2;
+      // sticker-style dark rim
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 3.3;
       ctx.stroke();
-      ctx.fillStyle = U.rgba(T.blush, 0.33);
+      // inner glassy pink like the sticker's ear window
+      const ig = ctx.createRadialGradient(-r * 0.2, -r * 0.3, 2, 0, 0, r * 0.82);
+      ig.addColorStop(0, U.rgba(T.blush, 0.5));
+      ig.addColorStop(0.7, U.rgba(T.blush, 0.26));
+      ig.addColorStop(1, U.rgba(T.bowDeep, 0.12));
+      ctx.fillStyle = ig;
       ctx.beginPath();
-      ctx.ellipse(0, 1, r * 0.56, r * 0.66, 0, 0, U.TAU);
+      ctx.ellipse(0, 1, r * 0.62, r * 0.72, 0, 0, U.TAU);
       ctx.fill();
-      // little fur tufts
-      ctx.strokeStyle = U.rgba(T.fur, 0.55);
-      ctx.lineWidth = 1.2;
+      // glass shine
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.lineWidth = 2.2;
       ctx.lineCap = 'round';
-      for (let i = 0; i < 5; i++) {
-        const a = -2.2 + i * 0.32;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.5, -2.6, -1.9);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.68, -2.92, -2.55);
+      ctx.stroke();
+      // a few rim stitches
+      ctx.strokeStyle = U.rgba(T.deep, 0.35);
+      ctx.lineWidth = 1.1;
+      for (let i = 0; i < 3; i++) {
+        const a = -2.5 + i * 0.35;
         ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * r * 0.88, Math.sin(a) * r * 0.9);
-        ctx.lineTo(Math.cos(a) * (r * 0.88 + 5), Math.sin(a) * (r * 0.9 + 5));
+        ctx.moveTo(Math.cos(a) * r * 0.86, Math.sin(a) * r * 0.9);
+        ctx.lineTo(Math.cos(a) * (r * 0.86 + 4), Math.sin(a) * (r * 0.9 + 4));
         ctx.stroke();
       }
       ctx.restore();
     };
-    ear(-50, -75, 20, -0.34);
-    ear(50, -77, 20, 0.34);
+    ear(-56, -75, 30, -0.3);
+    ear(56, -76, 30, 0.3);
   }
 
   _body(ctx) {
@@ -370,7 +388,7 @@ class MeloFuff {
 
     // a tiny stitched heart on the tummy
     ctx.save();
-    ctx.translate(0, 55);
+    ctx.translate(0, 68);
     U.drawHeart(ctx, 0, 0, 15, U.rgba(T.accent, 0.42));
     ctx.strokeStyle = U.rgba(T.cream, 0.32);
     ctx.lineWidth = 1;
@@ -394,7 +412,7 @@ class MeloFuff {
       la = 0.95;
       ra = -0.95;
     }
-    if (expr === 'cheer') { la = 1.5; ra = -1.5; }
+    if (expr === 'cheer') { la = 2.2; ra = -2.2; }
 
     const arm = (sx, sy, angle, side) => {
       ctx.save();
@@ -422,93 +440,154 @@ class MeloFuff {
       ctx.fill();
       ctx.restore();
     };
-    arm(-83, 8, la, -1);
-    arm(83, 8, ra, 1);
+    arm(-90, 18, -la, -1);
+    arm(90, 18, ra, 1);
   }
 
   _face(ctx, time, expr, blink, look, o) {
     const T = this.theme;
-    const eyeY = -13;
-    const eyeX = 29;
+    const eyeY = -6;
+    const eyeX = 39;
     let eyeScale = 1;
     let mode = 'open';
     if (blink > 0.45) mode = 'closed';
     if (expr === 'cheer' || expr === 'happyClosed') mode = 'happy';
     if (expr === 'sleepy') mode = 'sleepy';
-    if (expr === 'wide' || expr === 'wow') eyeScale = 1.08;
-    if (expr === 'curious') eyeScale = 1.04;
+    if (expr === 'wide' || expr === 'wow') eyeScale = 1.05;
+    if (expr === 'curious') eyeScale = 1.03;
 
     // blush
-    const blushA = expr === 'cheer' ? 0.72 : 0.52;
+    const blushA = expr === 'cheer' ? 0.72 : 0.55;
     for (const side of [-1, 1]) {
-      const bx = side * 47;
-      const by = 16;
-      const bg = ctx.createRadialGradient(bx, by, 1, bx, by, 20);
+      const bx = side * 64;
+      const by = 30;
+      const bg = ctx.createRadialGradient(bx, by, 1, bx, by, 26);
       bg.addColorStop(0, U.rgba(T.blush, blushA));
       bg.addColorStop(1, U.rgba(T.blush, 0));
       ctx.fillStyle = bg;
       ctx.beginPath();
-      ctx.ellipse(bx, by, 21, 13, 0, 0, U.TAU);
+      ctx.ellipse(bx, by, 25, 14, 0, 0, U.TAU);
       ctx.fill();
-      ctx.strokeStyle = U.rgba('#ffffff', 0.48);
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = U.rgba(U.shade(T.blush, -0.18), 0.6);
+      ctx.lineWidth = 1.6;
       ctx.lineCap = 'round';
       for (let i = 0; i < 3; i++) {
         ctx.beginPath();
-        ctx.moveTo(bx - 6 + i * 5, by + 3);
-        ctx.lineTo(bx - 3 + i * 5, by - 1);
+        ctx.moveTo(bx - 7 + i * 6, by + 3.5);
+        ctx.lineTo(bx - 3.5 + i * 6, by - 1.5);
         ctx.stroke();
       }
     }
 
-    this._eye(ctx, -eyeX, eyeY, 13.8 * eyeScale, 16.4 * eyeScale, { mode, look, expr, time });
-    this._eye(ctx, eyeX, eyeY, 13.8 * eyeScale, 16.4 * eyeScale, { mode, look, expr, time, mirror: true });
+    this._brows(ctx, expr, time);
+    this._eye(ctx, -eyeX, eyeY, 25 * eyeScale, 26.5 * eyeScale, { mode, look, expr, time });
+    this._eye(ctx, eyeX, eyeY, 25 * eyeScale, 26.5 * eyeScale, { mode, look, expr, time, mirror: true });
 
-    // tiny nose
-    ctx.fillStyle = U.rgba(T.irisDeep, 0.7);
+    // mouth with the sticker's little teeth
+    this._mouthShape(ctx, 0, 38, expr, 1);
+  }
+
+  /* little sticker eyebrows — short, rounded, inner ends dipping down */
+  _brows(ctx, expr, time) {
+    const T = this.theme;
+    const ink = U.rgba(T.eye, 0.92);
+    let lY = -41, rY = -41;
+    let lDip = 2.2, rDip = 2.2;
+    let lLen = 12, rLen = 12;
+    let thick = 4.8;
+    if (expr === 'cheer') {
+      lY = -45; rY = -44; lDip = rDip = 2.2; lLen = rLen = 12.5; thick = 5;
+    } else if (expr === 'wide' || expr === 'wow') {
+      lY = -46; rY = -46; lDip = rDip = 0.8; lLen = rLen = 11.5; thick = 4.6;
+    } else if (expr === 'curious') {
+      lY = -45; rY = -39; lDip = 0.7; rDip = 2; lLen = 12.2; rLen = 11.8; thick = 4.7;
+    } else if (expr === 'sleepy') {
+      lY = -38; rY = -38; lDip = rDip = 0.3; lLen = rLen = 11.5; thick = 4.6;
+    } else if (expr === 'tumble') {
+      lY = -43; rY = -43; lDip = rDip = -1;
+    }
+    const brow = (x, y, len, dip, side) => {
+      // dip > 0: the end nearest the face centre sits lower
+      const ox = x - side * len / 2;
+      const ix = x + side * len / 2;
+      ctx.lineWidth = thick;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = ink;
+      ctx.beginPath();
+      ctx.moveTo(ox, y - dip);
+      ctx.quadraticCurveTo(x, y + dip * 0.15, ix, y + dip);
+      ctx.stroke();
+    };
+    brow(-29.5, lY + Math.sin(time * 2.6) * 0.4, lLen, lDip, 1);
+    brow(29.5, rY + Math.sin(time * 2.6 + 0.9) * 0.4, rLen, rDip, -1);
+  }
+
+  /* open smile with a cream upper-teeth band and a soft pink tongue */
+  _mouthShape(ctx, x, y, expr, scale = 1) {
+    const T = this.theme;
+    const ink = U.rgba(T.eye, 0.94);
+    ctx.save();
+    ctx.translate(x, y);
+    if (expr === 'tumble') {
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.4 * scale;
+      ctx.beginPath();
+      ctx.moveTo(-16 * scale, 1 * scale);
+      ctx.quadraticCurveTo(-8 * scale, -4 * scale, 0, 1 * scale);
+      ctx.quadraticCurveTo(8 * scale, 6 * scale, 16 * scale, 1 * scale);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    let w = 22.5, h = 13.5;
+    if (expr === 'cheer') { w = 25.5; h = 15; }
+    else if (expr === 'wide' || expr === 'wow') { w = 19; h = 14; }
+    else if (expr === 'curious') { w = 11; h = 7.5; }
+    else if (expr === 'sleepy') { w = 14.5; h = 9.5; }
+    w *= scale; h *= scale;
+
+    // dark mouth interior — soft rounded-rectangle, no sharp corners
+    const g = ctx.createLinearGradient(0, -h * 0.8, 0, h);
+    g.addColorStop(0, '#2E1C27');
+    g.addColorStop(1, U.shade(T.irisDeep, -0.22));
+    ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.ellipse(0, 10, 3.1, 2.2, 0, 0, U.TAU);
+    ctx.moveTo(-w * 0.98, -h * 0.1);
+    ctx.bezierCurveTo(-w * 0.98, -h * 0.72, -w * 0.55, -h * 0.92, 0, -h * 0.92);
+    ctx.bezierCurveTo(w * 0.55, -h * 0.92, w * 0.98, -h * 0.72, w * 0.98, -h * 0.1);
+    ctx.bezierCurveTo(w * 0.98, h * 0.5, w * 0.52, h, 0, h);
+    ctx.bezierCurveTo(-w * 0.52, h, -w * 0.98, h * 0.5, -w * 0.98, -h * 0.1);
+    ctx.closePath();
     ctx.fill();
 
-    // mouth
-    ctx.save();
-    ctx.translate(0, 28);
-    ctx.strokeStyle = U.rgba(T.eye, 0.9);
-    ctx.fillStyle = U.rgba(T.eye, 0.9);
-    ctx.lineCap = 'round';
-    if (expr === 'cheer' || expr === 'wow') {
-      const g = ctx.createLinearGradient(0, -2, 0, 12);
-      g.addColorStop(0, U.rgba(T.eye, 0.9));
-      g.addColorStop(1, U.rgba(T.irisDeep, 0.85));
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.moveTo(-8, -2);
-      ctx.quadraticCurveTo(0, -5, 8, -2);
-      ctx.quadraticCurveTo(7, 10, 0, 11);
-      ctx.quadraticCurveTo(-7, 10, -8, -2);
-      ctx.fill();
-      ctx.fillStyle = U.rgba(T.blush, 0.8);
-      ctx.beginPath();
-      ctx.ellipse(0, 6.5, 4.2, 2.6, 0, 0, U.TAU);
-      ctx.fill();
-    } else if (expr === 'curious' || expr === 'wide') {
-      ctx.beginPath();
-      ctx.ellipse(0, 2, 3.2, 4.2, 0, 0, U.TAU);
-      ctx.fill();
-    } else if (expr === 'tumble') {
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(-7, 2);
-      ctx.quadraticCurveTo(-3.5, -1, 0, 2);
-      ctx.quadraticCurveTo(3.5, 5, 7, 2);
-      ctx.stroke();
-    } else {
-      ctx.lineWidth = 2.1;
-      ctx.beginPath();
-      ctx.moveTo(-7, 0);
-      ctx.quadraticCurveTo(0, 6.5, 7, 0);
-      ctx.stroke();
-    }
+    // big flat tongue sitting on the lower lip, like the reference crop
+    ctx.fillStyle = U.rgba(T.blush, 0.92);
+    ctx.beginPath();
+    ctx.ellipse(0, h * 0.46, w * 0.62, h * 0.43, 0, 0, U.TAU);
+    ctx.fill();
+    ctx.strokeStyle = U.rgba(T.eye, 0.22);
+    ctx.lineWidth = Math.max(0.7, 0.85 * scale);
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.05);
+    ctx.lineTo(0, h * 0.26);
+    ctx.stroke();
+
+    // one narrow, softly tapered upper-teeth band (no seam, no sharp corners)
+    ctx.fillStyle = T.cream;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.47, -h * 0.68);
+    ctx.quadraticCurveTo(0, -h * 0.86, w * 0.47, -h * 0.68);
+    ctx.quadraticCurveTo(w * 0.49, -h * 0.38, w * 0.42, -h * 0.16);
+    ctx.quadraticCurveTo(0, -h * 0.02, -w * 0.42, -h * 0.16);
+    ctx.quadraticCurveTo(-w * 0.49, -h * 0.38, -w * 0.47, -h * 0.68);
+    ctx.closePath();
+    ctx.fill();
+    // tiny shine on the teeth
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.beginPath();
+    ctx.ellipse(-w * 0.2, -h * 0.52, w * 0.19, h * 0.06, -0.1, 0, U.TAU);
+    ctx.fill();
     ctx.restore();
   }
 
@@ -535,7 +614,7 @@ class MeloFuff {
     if (mode === 'happy') {
       // closed happy arcs, like a little plush smiling with its whole face
       ctx.strokeStyle = U.rgba(T.eye, 0.92);
-      ctx.lineWidth = closeup ? 13 : 3.1;
+      ctx.lineWidth = closeup ? 15 : 4.2;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(-rx * 0.92, ry * 0.22);
@@ -546,7 +625,7 @@ class MeloFuff {
     }
     if (mode === 'closed') {
       ctx.strokeStyle = U.rgba(T.eye, 0.9);
-      ctx.lineWidth = closeup ? 10 : 2.6;
+      ctx.lineWidth = closeup ? 12 : 3.4;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(-rx * 0.86, -ry * 0.05);
@@ -692,18 +771,29 @@ class MeloFuff {
     ctx.fill();
     U.drawSparkle(ctx, rx * 0.38, -ry * 0.28, rx * 0.09, 'rgba(255,250,231,0.8)', 0.5, 0.9);
 
-    // lower warm rim
-    ctx.strokeStyle = 'rgba(255,238,222,0.16)';
-    ctx.lineWidth = Math.max(2, rx * 0.09);
+    // the sticker's big cream sparkle star
+    const starGlow = ctx.createRadialGradient(rx * 0.02, ry * 0.05, 1, rx * 0.02, ry * 0.05, rx * 0.62);
+    starGlow.addColorStop(0, 'rgba(255,247,214,0.34)');
+    starGlow.addColorStop(1, 'rgba(255,247,214,0)');
+    ctx.fillStyle = starGlow;
     ctx.beginPath();
-    ctx.ellipse(0, 0, rx * 0.9, ry * 0.9, 0, Math.PI * 0.18, Math.PI * 0.82);
+    ctx.ellipse(rx * 0.02, ry * 0.05, rx * 0.62, ry * 0.5, 0, 0, U.TAU);
+    ctx.fill();
+    U.drawSparkle(ctx, rx * 0.02, ry * 0.04, rx * 0.5, 'rgba(255,248,214,0.96)', 0.3, 0.95);
+    U.drawSparkle(ctx, rx * 0.44, ry * 0.4, rx * 0.19, 'rgba(255,250,227,0.92)', 0.1, 0.9);
+
+    // lower warm rim
+    ctx.strokeStyle = 'rgba(255,238,222,0.26)';
+    ctx.lineWidth = Math.max(2, rx * 0.1);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx * 0.88, ry * 0.88, 0, Math.PI * 0.18, Math.PI * 0.82);
     ctx.stroke();
 
     ctx.restore();
 
-    // a soft outer edge, never a hard black ring
-    ctx.strokeStyle = U.rgba(T.eye, 0.22);
-    ctx.lineWidth = Math.max(1, rx * 0.05);
+    // soft dark rim, closer to the sticker's bold eye edge
+    ctx.strokeStyle = U.rgba(T.eye, 0.5);
+    ctx.lineWidth = Math.max(1.2, rx * 0.05);
     ctx.beginPath();
     ctx.ellipse(0, 0, rx, ry, 0, 0, U.TAU);
     ctx.stroke();
@@ -711,37 +801,72 @@ class MeloFuff {
     ctx.restore();
   }
 
-  _tuft(ctx, time) {
+  /* the little music-note antenna on top of the head */
+  _noteAntenna(ctx, time) {
     const T = this.theme;
-    const sway = Math.sin(time * 2.4) * 2.5;
+    const ink = U.rgba(T.eye, 0.88);
+    const sway = Math.sin(time * 1.9) * 0.05;
     ctx.save();
-    ctx.translate(8, -86);
-    ctx.rotate(0.15 + sway * 0.012);
-    ctx.strokeStyle = T.body;
-    ctx.lineWidth = 9;
+    ctx.translate(5, -83);
+    ctx.rotate(sway);
+
+    // stem (dark outline with a plush core)
     ctx.lineCap = 'round';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 7;
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(6, -12, 16, -16, 12, -26 + sway * 0.4);
+    ctx.moveTo(4, 2);
+    ctx.quadraticCurveTo(6, -14, 4, -31);
     ctx.stroke();
-    ctx.strokeStyle = U.rgba(T.deep, 0.28);
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = T.body;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.moveTo(3, -5);
-    ctx.bezierCurveTo(8, -14, 15, -17, 12, -24 + sway * 0.4);
+    ctx.moveTo(4, 2);
+    ctx.quadraticCurveTo(6, -14, 4, -31);
+    ctx.stroke();
+
+    // flag
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.moveTo(4, -31);
+    ctx.bezierCurveTo(15, -32, 20, -24, 17, -14);
+    ctx.bezierCurveTo(15, -21, 10, -24, 4, -23);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = T.light;
+    ctx.beginPath();
+    ctx.moveTo(5.6, -28.6);
+    ctx.bezierCurveTo(13, -29, 16.6, -23, 15.4, -17);
+    ctx.bezierCurveTo(13.6, -21.6, 10, -24, 5.6, -24);
+    ctx.closePath();
+    ctx.fill();
+
+    // donut note head
+    ctx.save();
+    ctx.translate(-3, 1);
+    ctx.rotate(-0.38);
+    ctx.fillStyle = T.light;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 10, 7.6, 0, 0, U.TAU);
+    ctx.fill();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 4;
     ctx.stroke();
     ctx.fillStyle = T.body;
     ctx.beginPath();
-    ctx.ellipse(12, -27 + sway * 0.4, 5.5, 6.5, 0.3, 0, U.TAU);
+    ctx.ellipse(-0.5, 0, 4.2, 3.2, 0, 0, U.TAU);
     ctx.fill();
+    ctx.restore();
+
     ctx.restore();
   }
 
   _bow(ctx) {
     const T = this.theme;
     ctx.save();
-    ctx.translate(34, -82);
-    ctx.rotate(-0.12);
+    ctx.translate(52, -94);
+    ctx.rotate(0.18);
+    ctx.scale(1.05, 1.05);
     const loop = (dir) => {
       ctx.save();
       ctx.scale(dir, 1);
@@ -799,6 +924,8 @@ class MeloFuff {
     this._bowTails(ctx, time, phase, true, true);
     this._feet(ctx, phase, true, 0, 'happy');
     this._ears(ctx);
+    this._armBack(ctx, -88, 18, 0.32);
+    this._armBack(ctx, 88, 18, -0.32);
     this._body(ctx);
     // back patch
     ctx.save();
@@ -811,9 +938,7 @@ class MeloFuff {
     ctx.ellipse(0, 0, 15, 12, 0, 0, U.TAU);
     ctx.stroke();
     ctx.restore();
-    this._armBack(ctx, -83, 8, 0.35);
-    this._armBack(ctx, 83, 8, -0.35);
-    this._tuft(ctx, time);
+    this._noteAntenna(ctx, time);
     this._bow(ctx);
     ctx.restore();
   }
@@ -1051,66 +1176,44 @@ class MeloFuff {
 
     // eye sockets
     for (const side of [-1, 1]) {
-      const ex = cx + side * 160;
-      const sock = ctx.createRadialGradient(ex, 410, 30, ex, 410, 200);
+      const ex = cx + side * 170;
+      const sock = ctx.createRadialGradient(ex, 410, 30, ex, 410, 220);
       sock.addColorStop(0, U.rgba(T.deep, 0.14));
       sock.addColorStop(1, U.rgba(T.deep, 0));
       ctx.fillStyle = sock;
       ctx.beginPath();
-      ctx.ellipse(ex, 405, 190, 180, 0, 0, U.TAU);
+      ctx.ellipse(ex, 405, 210, 200, 0, 0, U.TAU);
       ctx.fill();
     }
 
+    // little sticker eyebrows
+    const browY = o.wide ? 211 : 225;
+    const brow = (bx, len, dip, side) => {
+      ctx.lineWidth = 11;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = U.rgba(T.eye, 0.92);
+      ctx.beginPath();
+      ctx.moveTo(bx - side * len / 2, browY - dip);
+      ctx.quadraticCurveTo(bx, browY + dip * 0.15, bx + side * len / 2, browY + dip);
+      ctx.stroke();
+    };
+    brow(cx - 145, 55, 8, 1);
+    brow(cx + 145, 55, 8, -1);
+
     // big, friendly bead eyes
-    const eyeScale = o.wide ? 1.06 : 1;
-    const eyeRx = 112 * eyeScale;
-    const eyeRy = 132 * eyeScale;
+    const eyeScale = o.wide ? 1.04 : 1;
+    const eyeRx = 126 * eyeScale;
+    const eyeRy = 135 * eyeScale;
     const eyeMode = blink > 0.4 ? 'closed' : 'open';
-    this._beadEye(ctx, cx - 160, 390, eyeRx, eyeRy, {
+    this._beadEye(ctx, cx - 170, 390, eyeRx, eyeRy, {
       closeup: true, mode: eyeMode, look, reflection, time, mirror: false,
     });
-    this._beadEye(ctx, cx + 160, 390, eyeRx, eyeRy, {
+    this._beadEye(ctx, cx + 170, 390, eyeRx, eyeRy, {
       closeup: true, mode: eyeMode, look, reflection, time, mirror: true,
     });
 
-    // tiny nose
-    ctx.fillStyle = U.rgba(T.irisDeep, 0.52);
-    ctx.beginPath();
-    ctx.ellipse(cx, 506, 17, 11, 0, 0, U.TAU);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.35)';
-    ctx.beginPath();
-    ctx.ellipse(cx - 4, 503, 4, 2.5, -0.3, 0, U.TAU);
-    ctx.fill();
-
-    // a small open smile
-    ctx.save();
-    ctx.translate(cx, 562);
-    const mouth = ctx.createLinearGradient(0, -6, 0, 30);
-    mouth.addColorStop(0, U.rgba(T.eye, 0.92));
-    mouth.addColorStop(1, U.rgba(T.irisDeep, 0.88));
-    ctx.fillStyle = mouth;
-    if (curious) {
-      ctx.beginPath();
-      ctx.ellipse(0, 4, 20, 24, 0, 0, U.TAU);
-      ctx.fill();
-      ctx.fillStyle = U.rgba(T.blush, 0.8);
-      ctx.beginPath();
-      ctx.ellipse(0, 16, 11, 7, 0, 0, U.TAU);
-      ctx.fill();
-    } else {
-      ctx.beginPath();
-      ctx.moveTo(-34, -4);
-      ctx.quadraticCurveTo(0, -14, 34, -4);
-      ctx.quadraticCurveTo(28, 34, 0, 38);
-      ctx.quadraticCurveTo(-28, 34, -34, -4);
-      ctx.fill();
-      ctx.fillStyle = U.rgba(T.blush, 0.85);
-      ctx.beginPath();
-      ctx.ellipse(0, 24, 16, 9, 0, 0, U.TAU);
-      ctx.fill();
-    }
-    ctx.restore();
+    // small open smile with the cream upper teeth
+    this._mouthShape(ctx, cx, 595, curious ? 'curious' : 'happy', 4.8);
 
     // tiny freckles / sugar dust
     for (let i = 0; i < 8; i++) {
