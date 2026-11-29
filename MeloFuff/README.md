@@ -154,8 +154,10 @@ MeloFuff/
 │   ├── quiz.js        # 20 题测试、声音采集、结果与专属音绒仔生成
 │   └── game.js        # 状态机、物理、收集、HUD、输入与主循环
 ├── assets/
-│   ├── audio/candy-jelly-run.mp3
-│   ├── icons/         # 主屏幕图标：192 / 512 / maskable / apple-touch
+│   ├── share/share-card.jpg  # 链接分享预览图 1200×1200（微信/OG/Twitter 共用）
+│   ├── audio/candy-jelly-run.m4a  # 96 kbps AAC（约 2.2 MB，手机优先使用）
+│   ├── audio/candy-jelly-run.mp3  # 原 320 kbps MP3（约 7 MB，作为兜底）
+│   ├── icons/         # 主屏幕图标（取自桌面「图标.png」的正方形裁切）：192 / 512 / maskable / apple-touch
 │   └── fonts/         # ZCOOL KuaiLe、Baloo 2（均附 OFL 许可）
 ├── docs/
 └── README.md
@@ -166,6 +168,7 @@ MeloFuff/
 ## 实现说明
 
 - 关卡使用 **108 BPM** 的节拍网格，音符落点与音乐同步；关卡结束点对齐原曲 76 秒处的段落转折。
+- 手机音乐：优先播放 96 kbps AAC（2.2 MB，比原 MP3 小三分之二），并在开场加载时用 `fetch` 把整首曲子下载成 Blob 放进内存再播放，跑酷一开始就能出声、不会因为边播边缓冲而断续；不支持 AAC 的浏览器自动回退到 MP3。
 - 跑酷采用自动前进 + 手动跳跃/减速/加速，专为线下市集与移动端触摸做了简化。
 - 跳跃有土狼时间、按键缓冲、二段跳、可变跳跃高度与落地下压回弹。
 - 无失败态：体力低只会变慢，掉河只损失一点体力与连击，符合温柔治愈的调性。
@@ -176,6 +179,7 @@ MeloFuff/
 - 移动端全画幅：横屏时保持 720 逻辑高度，把逻辑宽度按屏幕宽高比扩展到 1280–2200，跑酷相机锚点随安全框居中，所以视野更宽而不是两侧留白；使用 `visualViewport` 跟随地址栏收放，读取 `safe-area-inset-*` 让刘海和 Home 指示条不遮挡操作。
 - 竖屏显示一张全屏的横屏引导海报，旋转后自动切回横屏舞台。
 - 全屏能力：带 `manifest.webmanifest`（`display: fullscreen`、横屏锁定、192/512/maskable/apple-touch 全套图标），添加到主屏幕后以无工具栏的全屏方式启动；游戏内右上角「⛶」按钮或 `F` 键调用 Fullscreen API（安卓、桌面可用），iPhone 上则提示改用「添加到主屏幕」。支持该 API 的触屏设备在第一次点击时会自动尝试进入全屏。
+- 图标与分享预览：主屏幕图标由桌面 `图标.png` 居中裁成正方形后导出；页面头部带 `og:image` / `twitter:image` / `image_src` 指向 `assets/share/share-card.jpg`（1200×1200 分享图），并在 `<body>` 里放了一张透明、不挡操作的 300×300 缩略图，微信等按「页面第一张图」抓取的平台就能显示缩略图。这些分享地址写的是当前 GitHub Pages 的绝对地址（`https://mosi-momo.github.io/MeloFuff1.0/MeloFuff/…`），换仓库名或域名时要一起改。
 - 手机清晰度：Canvas 按设备像素比渲染（retina 屏下限为 2–2.5 倍，性能不足时会自适应降到 2.5 倍），背景预渲染层在 retina 下用 1.8–2 倍分辨率生成，避免地址栏/缩放造成的发虚。
 
 ## 内测调试参数

@@ -2,11 +2,17 @@
 class MeloAudio {
   constructor() {
     this.el = new Audio();
-    this.el.src = 'assets/audio/candy-jelly-run.mp3';
+    this.srcM4a = 'assets/audio/candy-jelly-run.m4a';
+    this.srcMp3 = 'assets/audio/candy-jelly-run.mp3';
+    this.streamSrc = this.pickSrc();
+    this.el.src = this.streamSrc;
     this.el.preload = 'auto';
     this.el.playsInline = true;
     this.el.setAttribute('playsinline', '');
     this.el.volume = 1;
+    this.blobUrl = null;
+    this.usingBlob = false;
+    this.prefetchPromise = null;
 
     this.ctx = null;
     this.source = null;
@@ -34,6 +40,7 @@ class MeloAudio {
   }
 
   load() {
+    this.prefetch();
     return new Promise((resolve) => {
       let done = false;
       const finish = () => {
@@ -47,6 +54,73 @@ class MeloAudio {
       setTimeout(finish, 6000);
       try { this.el.load(); } catch (e) { this.loadFailed = true; finish(); }
     });
+  }
+
+  pickSrc() {
+    try {
+      if (this.el.canPlayType('audio/mp4; codecs="mp4a.40.2"')) return this.srcM4a;
+    } catch (e) { /* ignore */ }
+    return this.srcMp3;
+  }
+
+  /* Pull the whole track down once and play it from memory: a phone then
+     never has to stream (or stall) the 7 MB mp3 while the level runs. */
+  prefetch() {
+    if (this.prefetchPromise) return this.prefetchPromise;
+    if (typeof fetch !== 'function' || location.protocol === 'file:') {
+      this.prefetchPromise = Promise.resolve(false);
+      return this.prefetchPromise;
+    }
+    this.prefetchPromise = fetch(this.streamSrc, { cache: 'force-cache' })
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => {
+        if (!blob || !blob.size) return false;
+        this.blobUrl = URL.createObjectURL(blob);
+        // only swap while nothing is playing; a live stream is left alone
+        if (!this.started || this.el.paused) this.useBlobSource();
+        return true;
+      })
+      .catch(() => false);
+    return this.prefetchPromise;
+  }
+
+  useBlobSource() {
+    if (!this.blobUrl || this.usingBlob) return;
+    this.usingBlob = true;
+    // a fresh element (and source node) is safer than swapping src on a
+    // media element that Web Audio is already tapping
+    const old = this.el;
+    const t = old.currentTime || 0;
+    const wasPaused = old.paused;
+    let next;
+    try {
+      next = new Audio(this.blobUrl);
+    } catch (e) {
+      this.usingBlob = false;
+      return;
+    }
+    next.preload = 'auto';
+    next.playsInline = true;
+    next.setAttribute('playsinline', '');
+    next.volume = 1;
+    next.muted = old.muted;
+    this.el = next;
+    if (this.musicRouted && this.ctx) {
+      try {
+        const src = this.ctx.createMediaElementSource(next);
+        src.connect(this.filter);
+        this.source = src;
+      } catch (e) { /* keep playing straight from the element */ }
+    }
+    try { old.pause(); } catch (e) { /* ignore */ }
+    try { old.removeAttribute('src'); old.load(); } catch (e) { /* ignore */ }
+    try { next.load(); } catch (e) { /* ignore */ }
+    if (t > 0.05) {
+      const apply = () => { try { next.currentTime = t; } catch (e) { /* ignore */ } };
+      if (next.readyState >= 1) apply();
+      else next.addEventListener('loadedmetadata', apply, { once: true });
+    }
+    if (!wasPaused && !this.paused) this.tryPlay();
   }
 
   /* Must be called from a user gesture. */
@@ -125,6 +199,9 @@ class MeloAudio {
     this.started = true;
     this.paused = false;
     this.playBlocked = false;
+
+    // if the whole track is already in memory, play that instead of streaming
+    if (this.blobUrl && !this.usingBlob) this.useBlobSource();
 
     const seek = () => {
       try { this.el.currentTime = seconds; } catch (e) { /* ignore */ }

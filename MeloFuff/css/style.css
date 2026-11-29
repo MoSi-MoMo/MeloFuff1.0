@@ -63,6 +63,18 @@ body {
   cursor: default;
 }
 
+/* link-preview thumbnail for WeChat and other share pickers */
+#share-thumb {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 300px;
+  height: 300px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+
 /* invisible probe so JS can read the notch / home-bar insets */
 #safe-probe {
   position: fixed;

@@ -10,12 +10,32 @@
 <meta name="apple-mobile-web-app-title" content="MeloFuff">
 <meta name="application-name" content="MeloFuff 音绒仔">
 <title>MeloFuff 音绒仔 · 甜糖丘陵</title>
+<meta name="description" content="先做一次人格小测、生成专属音绒仔，再带它随着音乐在糖果山丘上闯关的轻治愈跑酷音游。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MeloFuff 音绒仔">
+<meta property="og:title" content="MeloFuff 音绒仔 · 甜糖丘陵">
+<meta property="og:description" content="先做一次人格小测、生成专属音绒仔，再带它随着音乐在糖果山丘上闯关的轻治愈跑酷音游。">
+<meta property="og:url" content="https://mosi-momo.github.io/MeloFuff1.0/MeloFuff/">
+<meta property="og:image" content="https://mosi-momo.github.io/MeloFuff1.0/MeloFuff/assets/share/share-card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="1200">
+<meta property="og:image:alt" content="MeloFuff 音绒仔：抱着脸颊大笑的音绒仔角色">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MeloFuff 音绒仔 · 甜糖丘陵">
+<meta name="twitter:description" content="先做一次人格小测、生成专属音绒仔，再带它随着音乐在糖果山丘上闯关的轻治愈跑酷音游。">
+<meta name="twitter:image" content="https://mosi-momo.github.io/MeloFuff1.0/MeloFuff/assets/share/share-card.jpg">
+<link rel="image_src" href="https://mosi-momo.github.io/MeloFuff1.0/MeloFuff/assets/share/share-card.jpg">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<!-- WeChat / link previews pick the first large image on the page; keep it
+     off-screen so it never shows on the canvas itself. -->
+<img id="share-thumb" src="assets/share/share-card.jpg" width="300" height="300" alt="MeloFuff 音绒仔">
+
 <div id="stage">
   <canvas id="game" aria-label="MeloFuff 音绒仔 第一关 甜糖丘陵"></canvas>
 </div>
